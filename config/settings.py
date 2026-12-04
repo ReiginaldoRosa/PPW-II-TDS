@@ -29,6 +29,10 @@ ALLOWED_HOSTS = []
 
 
 # Application definition
+# Lista de aplicações ativas no projeto Django.
+# Sempre que se instala uma biblioteca nova (como o Django REST Framework)
+# ou cria um app próprio (como 'monitoramento'), é preciso registrá-los aqui
+# para que o Django reconheça seus modelos, rotas e comandos de migração.
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -37,7 +41,24 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    # Biblioteca que transforma o Django em uma API REST (JSON, ViewSets, etc.)
+    'rest_framework',
+    # Nosso app com as tabelas e regras do NeuroAVC Monitor
+    'monitoramento',
 ]
+
+# Configuração padrão do Django REST Framework (DRF) para a API.
+# Aqui definimos que, por padrão, toda rota da API exige usuário autenticado
+# e aceita autenticação via sessão do navegador (Browsable API) ou Basic Auth.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+        'rest_framework.authentication.BasicAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
@@ -125,3 +146,6 @@ MAILERS = {
         'BACKEND': 'django.core.mail.backends.console.EmailBackend',
     },
 }
+
+# Redireciona automaticamente para a raiz da API após o login bem-sucedido
+LOGIN_REDIRECT_URL = '/api/v1/'
