@@ -10,7 +10,9 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
+import os
 from pathlib import Path
+
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -19,13 +21,28 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.1/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-d1h0%8m#ytlolw@-xs&86g)j2bj6^!@wmeii&_pnyky=q69zy&'
+# Em produção (Render), lê SECRET_KEY da variável de ambiente;
+# localmente, usa uma chave padrão caso a variável não esteja definida.
+SECRET_KEY = os.environ.get(
+    'SECRET_KEY',
+    'django-insecure-d1h0%8m#ytlolw@-xs&86g)j2bj6^!@wmeii&_pnyky=q69zy&',
+)
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+# Em produção, defina DEBUG=False nas variáveis de ambiente da Render.
+DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = []
+# Permite localhost/127.0.0.1 por padrão e inclui automaticamente o domínio
+# público da Render (RENDER_EXTERNAL_HOSTNAME) ou hosts extras via ALLOWED_HOSTS.
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get('ALLOWED_HOSTS', '127.0.0.1,localhost').split(',')
+    if host.strip()
+]
+
+render_external_hostname = os.environ.get('RENDER_EXTERNAL_HOSTNAME')
+if render_external_hostname and render_external_hostname not in ALLOWED_HOSTS:
+    ALLOWED_HOSTS.append(render_external_hostname)
 
 
 # Application definition
@@ -40,6 +57,9 @@ INSTALLED_APPS = [
     'django.contrib.contenttypes',
     'django.contrib.sessions',
     'django.contrib.messages',
+    # WhiteNoise permite servir arquivos estáticos (CSS/JS da Browsable API e Admin)
+    # diretamente pelo Gunicorn em produção sem depender de servidor web externo.
+    'whitenoise.runserver_nostatic',
     'django.contrib.staticfiles',
     # Biblioteca que transforma o Django em uma API REST (JSON, ViewSets, etc.)
     'rest_framework',
@@ -62,6 +82,8 @@ REST_FRAMEWORK = {
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    # Deve vir logo após SecurityMiddleware para interceptar e comprimir estáticos
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -136,6 +158,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+# Diretório onde `collectstatic` reunirá os arquivos estáticos em produção
+STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 
 # Email
